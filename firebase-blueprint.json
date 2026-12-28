@@ -1,0 +1,82 @@
+{
+  "entities": {
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "User Quran reading bookmark or last-read position synced from local Room storage.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "surahNumber": { "type": "integer", "description": "Surah number (1..114)." },
+        "surahName": { "type": "string", "description": "Latin surah name." },
+        "ayahNumber": { "type": "integer", "description": "Ayah number inside the surah." },
+        "label": { "type": "string", "description": "Optional short bookmark note." },
+        "lastRead": { "type": "boolean", "description": "Whether this represents the last-read marker." },
+        "clientUpdatedAt": { "type": "integer", "description": "Client epoch millis for last-write-wins merge." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "surahNumber", "surahName", "ayahNumber", "label", "lastRead", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "HafalanTarget": {
+      "title": "HafalanTarget",
+      "description": "User memorization target with surah range, duration, daily reminder, and passed ayahs.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "surahNumber": { "type": "integer", "description": "Surah number (1..114)." },
+        "surahName": { "type": "string", "description": "Latin surah name." },
+        "startAyah": { "type": "integer", "description": "Starting ayah number." },
+        "endAyah": { "type": "integer", "description": "Ending ayah number." },
+        "durationDays": { "type": "integer", "description": "Target duration in days." },
+        "startDateMillis": { "type": "integer", "description": "Target start epoch millis." },
+        "dueDateMillis": { "type": "integer", "description": "Target due epoch millis." },
+        "reminderHour": { "type": "integer", "description": "Daily reminder hour (0..23)." },
+        "reminderMinute": { "type": "integer", "description": "Daily reminder minute (0..59)." },
+        "reminderEnabled": { "type": "boolean", "description": "Daily reminder enabled flag." },
+        "passedAyahsCsv": { "type": "string", "description": "Comma-separated passed ayah numbers." },
+        "completed": { "type": "boolean", "description": "Whether all ayahs in range are passed." },
+        "clientUpdatedAt": { "type": "integer", "description": "Client epoch millis for last-write-wins merge." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "surahNumber", "surahName", "startAyah", "endAyah", "durationDays", "startDateMillis", "dueDateMillis", "reminderHour", "reminderMinute", "reminderEnabled", "passedAyahsCsv", "completed", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "RecitationEvaluation": {
+      "title": "RecitationEvaluation",
+      "description": "Metadata for a normative self-assessment recitation session (voice audio stays local on device).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "targetId": { "type": "string", "description": "Related hafalan target ID (may be empty)." },
+        "surahNumber": { "type": "integer", "description": "Surah number (1..114)." },
+        "surahName": { "type": "string", "description": "Latin surah name." },
+        "ayahNumber": { "type": "integer", "description": "Ayah number inside the surah." },
+        "reciterId": { "type": "string", "description": "Comparison qari edition ID." },
+        "accuracyLetters": { "type": "boolean", "description": "Self-check: letters and harakat accurate." },
+        "accuracyMad": { "type": "boolean", "description": "Self-check: elongation accurate." },
+        "accuracyFluency": { "type": "boolean", "description": "Self-check: fluency without mushaf." },
+        "status": { "type": "string", "enum": ["LULUS", "MUROJAAH", "ULANGI"], "description": "Normative self-assessment outcome." },
+        "note": { "type": "string", "description": "Short personal note." },
+        "durationMs": { "type": "integer", "description": "Recording duration in milliseconds." },
+        "clientUpdatedAt": { "type": "integer", "description": "Client epoch millis for last-write-wins merge." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "targetId", "surahNumber", "surahName", "ayahNumber", "reciterId", "accuracyLetters", "accuracyMad", "accuracyFluency", "status", "note", "durationMs", "clientUpdatedAt", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Per-user synced Quran reading bookmarks and last-read position."
+    },
+    "/users/{userId}/targets/{targetId}": {
+      "schema": { "$ref": "#/entities/HafalanTarget" },
+      "description": "Per-user synced memorization targets and progress."
+    },
+    "/users/{userId}/evaluations/{evaluationId}": {
+      "schema": { "$ref": "#/entities/RecitationEvaluation" },
+      "description": "Per-user synced normative recitation self-evaluation records."
+    }
+  }
+}

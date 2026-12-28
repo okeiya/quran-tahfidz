@@ -1,0 +1,129 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidBookmark(data, userId) {
+      return data.userId == userId &&
+        data.surahNumber is int && data.surahNumber >= 1 && data.surahNumber <= 114 &&
+        data.surahName is string && data.surahName.size() >= 1 && data.surahName.size() <= 80 &&
+        data.ayahNumber is int && data.ayahNumber >= 1 && data.ayahNumber <= 286 &&
+        data.label is string && data.label.size() <= 200 &&
+        data.lastRead is bool &&
+        data.clientUpdatedAt is int && data.clientUpdatedAt >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHafalanTarget(data, userId) {
+      return data.userId == userId &&
+        data.surahNumber is int && data.surahNumber >= 1 && data.surahNumber <= 114 &&
+        data.surahName is string && data.surahName.size() >= 1 && data.surahName.size() <= 80 &&
+        data.startAyah is int && data.startAyah >= 1 && data.startAyah <= 286 &&
+        data.endAyah is int && data.endAyah >= data.startAyah && data.endAyah <= 286 &&
+        data.durationDays is int && data.durationDays >= 1 && data.durationDays <= 3650 &&
+        data.startDateMillis is int && data.startDateMillis >= 0 &&
+        data.dueDateMillis is int && data.dueDateMillis >= data.startDateMillis &&
+        data.reminderHour is int && data.reminderHour >= 0 && data.reminderHour <= 23 &&
+        data.reminderMinute is int && data.reminderMinute >= 0 && data.reminderMinute <= 59 &&
+        data.reminderEnabled is bool &&
+        data.passedAyahsCsv is string && data.passedAyahsCsv.size() <= 2000 &&
+        data.completed is bool &&
+        data.clientUpdatedAt is int && data.clientUpdatedAt >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidEvaluation(data, userId) {
+      return data.userId == userId &&
+        data.targetId is string && data.targetId.size() <= 128 &&
+        data.surahNumber is int && data.surahNumber >= 1 && data.surahNumber <= 114 &&
+        data.surahName is string && data.surahName.size() >= 1 && data.surahName.size() <= 80 &&
+        data.ayahNumber is int && data.ayahNumber >= 1 && data.ayahNumber <= 286 &&
+        data.reciterId is string && data.reciterId.size() >= 1 && data.reciterId.size() <= 80 &&
+        data.accuracyLetters is bool &&
+        data.accuracyMad is bool &&
+        data.accuracyFluency is bool &&
+        data.status in ['LULUS', 'MUROJAAH', 'ULANGI'] &&
+        data.note is string && data.note.size() <= 500 &&
+        data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 3600000 &&
+        data.clientUpdatedAt is int && data.clientUpdatedAt >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/bookmarks/{bookmarkId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(bookmarkId);
+      allow create: if isOwner(userId) &&
+        isValidId(bookmarkId) &&
+        incoming().keys().hasAll(['userId', 'surahNumber', 'surahName', 'ayahNumber', 'label', 'lastRead', 'clientUpdatedAt', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'surahNumber', 'surahName', 'ayahNumber', 'label', 'lastRead', 'clientUpdatedAt', 'createdAt', 'updatedAt']) &&
+        isValidBookmark(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(bookmarkId) &&
+        isValidBookmark(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['surahNumber', 'surahName', 'ayahNumber', 'label', 'lastRead', 'clientUpdatedAt', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(bookmarkId);
+    }
+
+    match /users/{userId}/targets/{targetId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(targetId);
+      allow create: if isOwner(userId) &&
+        isValidId(targetId) &&
+        incoming().keys().hasAll(['userId', 'surahNumber', 'surahName', 'startAyah', 'endAyah', 'durationDays', 'startDateMillis', 'dueDateMillis', 'reminderHour', 'reminderMinute', 'reminderEnabled', 'passedAyahsCsv', 'completed', 'clientUpdatedAt', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'surahNumber', 'surahName', 'startAyah', 'endAyah', 'durationDays', 'startDateMillis', 'dueDateMillis', 'reminderHour', 'reminderMinute', 'reminderEnabled', 'passedAyahsCsv', 'completed', 'clientUpdatedAt', 'createdAt', 'updatedAt']) &&
+        isValidHafalanTarget(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(targetId) &&
+        isValidHafalanTarget(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['surahNumber', 'surahName', 'startAyah', 'endAyah', 'durationDays', 'startDateMillis', 'dueDateMillis', 'reminderHour', 'reminderMinute', 'reminderEnabled', 'passedAyahsCsv', 'completed', 'clientUpdatedAt', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(targetId);
+    }
+
+    match /users/{userId}/evaluations/{evaluationId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(evaluationId);
+      allow create: if isOwner(userId) &&
+        isValidId(evaluationId) &&
+        incoming().keys().hasAll(['userId', 'targetId', 'surahNumber', 'surahName', 'ayahNumber', 'reciterId', 'accuracyLetters', 'accuracyMad', 'accuracyFluency', 'status', 'note', 'durationMs', 'clientUpdatedAt', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'targetId', 'surahNumber', 'surahName', 'ayahNumber', 'reciterId', 'accuracyLetters', 'accuracyMad', 'accuracyFluency', 'status', 'note', 'durationMs', 'clientUpdatedAt', 'createdAt', 'updatedAt']) &&
+        isValidEvaluation(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(evaluationId) &&
+        isValidEvaluation(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['targetId', 'surahNumber', 'surahName', 'ayahNumber', 'reciterId', 'accuracyLetters', 'accuracyMad', 'accuracyFluency', 'status', 'note', 'durationMs', 'clientUpdatedAt', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(evaluationId);
+    }
+  }
+}

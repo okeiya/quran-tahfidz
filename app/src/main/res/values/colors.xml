@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="emerald_primary">#035A3C</color>
+    <color name="emerald_container">#E6F0EC</color>
+    <color name="pure_white">#FFFFFF</color>
+    <color name="soft_surface">#F4F7F5</color>
+    <color name="ink_primary">#121A17</color>
+</resources>

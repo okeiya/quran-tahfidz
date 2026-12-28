@@ -1,0 +1,6 @@
+{
+  "name": "Murattal",
+  "description": "Aplikasi Al-Quran dan hafalan minimalis dengan unduh qari, pengingat harian, evaluasi bacaan mandiri, serta opsi sinkronisasi Akun Google.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
